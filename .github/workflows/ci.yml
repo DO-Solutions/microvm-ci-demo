@@ -118,7 +118,7 @@ jobs:
       - name: Deploy the new image
         uses: digitalocean/app_action/deploy@v2
         env:
-          IMAGE_TAG: ${{ github.sha }}   # substituted into .do/app.yaml, along with REGISTRY
+          IMAGE_TAG: ${{ github.sha }}   # substituted into .do/app.yaml
         with:
           token: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
 

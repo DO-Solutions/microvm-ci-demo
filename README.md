@@ -28,7 +28,7 @@ Each workflow run gets a clean VM, nothing is shared with other runs, and you on
 
 ## Setup
 
-1. **Create a container registry** in your DigitalOcean team, if you don't have one.
+1. **Create a container registry** in your DigitalOcean team, if you don't have one. The workflow adds two repositories to it: `todo-app` and `gha-runner`.
 2. **Create a DigitalOcean API token** with access to MicroVMs, Container Registry and App Platform.
 3. **Create a GitHub fine-grained personal access token** for this repository only, with **Administration: read and write**. The workflow uses it to register and remove the self-hosted runner.
 4. In the repository settings, add:

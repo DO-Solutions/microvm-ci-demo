@@ -1,11 +1,11 @@
-# App Platform spec. The workflow fills in ${REGISTRY} and ${IMAGE_TAG}.
+# App Platform spec. The workflow fills in ${IMAGE_TAG} with the commit being deployed.
+# The image comes from your team's DigitalOcean Container Registry.
 name: microvm-ci-demo
 region: ams
 services:
   - name: web
     image:
       registry_type: DOCR
-      registry: ${REGISTRY}
       repository: todo-app
       tag: ${IMAGE_TAG}
     http_port: 8080
