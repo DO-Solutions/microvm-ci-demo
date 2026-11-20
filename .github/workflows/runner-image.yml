@@ -1,0 +1,30 @@
+# Builds the MicroVM runner image (runner/) and pushes it to your container registry.
+# Run it once by hand before the first CI/CD run, then again whenever runner/ changes.
+name: Build runner image
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["runner/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install doctl
+        uses: digitalocean/action-doctl@v2
+        with:
+          token: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
+
+      - name: Build and push the runner image
+        run: |
+          IMAGE=registry.digitalocean.com/${{ vars.DOCR_REGISTRY }}/gha-runner:latest
+          doctl registry login --expiry-seconds 600
+          docker build --platform linux/amd64 -t "$IMAGE" runner
+          docker push "$IMAGE"

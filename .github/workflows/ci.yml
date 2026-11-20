@@ -1,0 +1,147 @@
+# CI/CD for the todo app, with every build job running on a fresh DigitalOcean MicroVM.
+#
+#   start-runner  ->  test  ->  build  ->  deploy  ->  stop-runner
+#   (GitHub VM)       (MicroVM)  (MicroVM)  (MicroVM)  (GitHub VM)
+#
+# Pull requests run test and build. Pushes to main also push the image and deploy it.
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: ${{ vars.DOCR_REGISTRY }}   # the name of your DigitalOcean Container Registry
+  RUNNER_NAME: microvm-${{ github.run_id }}
+  IMAGE: registry.digitalocean.com/${{ vars.DOCR_REGISTRY }}/todo-app:${{ github.sha }}
+
+jobs:
+  start-runner:
+    name: Start MicroVM runner
+    runs-on: ubuntu-latest
+    outputs:
+      microvm-id: ${{ steps.create.outputs.id }}
+    steps:
+      - name: Install doctl
+        uses: digitalocean/action-doctl@v2
+        with:
+          token: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
+
+      - name: Create the MicroVM
+        id: create
+        env:
+          GH_TOKEN: ${{ secrets.RUNNER_PAT }}
+        run: |
+          # A short-lived token the MicroVM uses to register itself as a runner
+          RUNNER_TOKEN=$(gh api -X POST repos/${{ github.repository }}/actions/runners/registration-token --jq .token)
+          echo "::add-mask::$RUNNER_TOKEN"
+
+          # TODO: add the privileged-mode flag once it is available (needed to run dockerd)
+          ID=$(doctl compute microvm create "$RUNNER_NAME" \
+            --oci-ref "registry.digitalocean.com/$REGISTRY/gha-runner:latest" \
+            --region mkc1 --cpu 2 --memory 4096 \
+            --auto-pause-idle-timeout 1h \
+            --ingress=false \
+            --tag ci-runner \
+            --env REPO_URL="https://github.com/${{ github.repository }}" \
+            --env RUNNER_TOKEN="$RUNNER_TOKEN" \
+            --env RUNNER_NAME="$RUNNER_NAME" \
+            --env RUNNER_LABELS="microvm,run-${{ github.run_id }}" \
+            --format ID --no-header)
+          echo "id=$ID" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for the runner to come online
+        env:
+          GH_TOKEN: ${{ secrets.RUNNER_PAT }}
+        run: |
+          for i in $(seq 1 36); do
+            STATUS=$(gh api repos/${{ github.repository }}/actions/runners \
+              --jq ".runners[] | select(.name == \"$RUNNER_NAME\") | .status")
+            if [ "$STATUS" = "online" ]; then echo "Runner is online"; exit 0; fi
+            sleep 5
+          done
+          echo "The runner did not come online within 3 minutes"
+          exit 1
+
+  test:
+    name: Test
+    needs: start-runner
+    runs-on: [self-hosted, "run-${{ github.run_id }}"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+
+  build:
+    name: Build image
+    needs: test
+    runs-on: [self-hosted, "run-${{ github.run_id }}"]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the Docker image
+        run: docker build -t "$IMAGE" .
+
+      - name: Smoke test the container
+        run: |
+          docker run -d --name todo-app -p 8080:8080 "$IMAGE"
+          curl --fail --retry 10 --retry-all-errors --retry-delay 1 http://localhost:8080/healthz
+          docker rm -f todo-app
+
+      - name: Install doctl
+        if: github.ref == 'refs/heads/main'
+        uses: digitalocean/action-doctl@v2
+        with:
+          token: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
+
+      - name: Push the image to DigitalOcean Container Registry
+        if: github.ref == 'refs/heads/main'
+        run: |
+          doctl registry login --expiry-seconds 600
+          docker push "$IMAGE"
+
+  deploy:
+    name: Deploy to App Platform
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, "run-${{ github.run_id }}"]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Deploy the new image
+        uses: digitalocean/app_action/deploy@v2
+        env:
+          IMAGE_TAG: ${{ github.sha }}   # substituted into .do/app.yaml, along with REGISTRY
+        with:
+          token: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
+
+  stop-runner:
+    name: Delete MicroVM runner
+    needs: [start-runner, test, build, deploy]
+    if: always() && needs.start-runner.outputs.microvm-id != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install doctl
+        uses: digitalocean/action-doctl@v2
+        with:
+          token: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
+
+      - name: Delete the MicroVM
+        run: doctl compute microvm delete ${{ needs.start-runner.outputs.microvm-id }} --force
+
+      - name: Remove the runner from the repository
+        env:
+          GH_TOKEN: ${{ secrets.RUNNER_PAT }}
+        run: |
+          RUNNER_ID=$(gh api repos/${{ github.repository }}/actions/runners \
+            --jq ".runners[] | select(.name == \"$RUNNER_NAME\") | .id")
+          if [ -n "$RUNNER_ID" ]; then
+            gh api -X DELETE repos/${{ github.repository }}/actions/runners/$RUNNER_ID
+          fi

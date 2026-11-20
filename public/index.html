@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Todos</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 32rem; margin: 3rem auto; padding: 0 1rem; color: #1f2933; }
+    form { display: flex; gap: 0.5rem; }
+    input[type=text] { flex: 1; padding: 0.5rem; font-size: 1rem; }
+    button { padding: 0.5rem 0.9rem; font-size: 1rem; cursor: pointer; }
+    ul { list-style: none; padding: 0; }
+    li { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0; border-bottom: 1px solid #e4e7eb; }
+    li span { flex: 1; }
+    li.done span { text-decoration: line-through; color: #9aa5b1; }
+    li button { padding: 0.2rem 0.5rem; }
+  </style>
+</head>
+<body>
+  <h1>Todos</h1>
+  <form id="new-todo">
+    <input type="text" id="title" placeholder="What needs doing?" autocomplete="off" required>
+    <button>Add</button>
+  </form>
+  <ul id="todos"></ul>
+
+  <script>
+    const list = document.getElementById("todos");
+
+    async function load() {
+      const todos = await (await fetch("/api/todos")).json();
+      list.innerHTML = "";
+      for (const todo of todos) {
+        const li = document.createElement("li");
+        li.className = todo.done ? "done" : "";
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = todo.done;
+        checkbox.onchange = () => send("PATCH", `/api/todos/${todo.id}`, { done: checkbox.checked });
+
+        const title = document.createElement("span");
+        title.textContent = todo.title;
+
+        const remove = document.createElement("button");
+        remove.textContent = "Delete";
+        remove.onclick = () => send("DELETE", `/api/todos/${todo.id}`);
+
+        li.append(checkbox, title, remove);
+        list.append(li);
+      }
+    }
+
+    async function send(method, url, body) {
+      await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      load();
+    }
+
+    document.getElementById("new-todo").onsubmit = (event) => {
+      event.preventDefault();
+      const input = document.getElementById("title");
+      send("POST", "/api/todos", { title: input.value });
+      input.value = "";
+    };
+
+    load();
+  </script>
+</body>
+</html>
