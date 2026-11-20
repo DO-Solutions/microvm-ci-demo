@@ -2,7 +2,7 @@
 # Runs when the MicroVM boots. The workflow passes these environment variables:
 #   REPO_URL      e.g. https://github.com/your-name/microvm-ci-demo
 #   RUNNER_TOKEN  a short-lived runner registration token
-#   RUNNER_NAME   a unique name, e.g. microvm-123456789
+#   MICROVM_NAME  a unique name, e.g. microvm-123456789
 #   RUN_LABEL     a label unique to the workflow run, e.g. run-123456789
 set -euo pipefail
 
@@ -22,7 +22,7 @@ fi
 ./config.sh --unattended --replace \
   --url "$REPO_URL" \
   --token "$RUNNER_TOKEN" \
-  --name "$RUNNER_NAME" \
+  --name "$MICROVM_NAME" \
   --labels "microvm,$RUN_LABEL"
 
 # 3. Wait for jobs. This keeps running until the MicroVM is deleted.

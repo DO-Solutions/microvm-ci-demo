@@ -17,7 +17,7 @@ permissions:
 
 env:
   REGISTRY: ${{ vars.DOCR_REGISTRY }}   # the name of your DigitalOcean Container Registry
-  RUNNER_NAME: microvm-${{ github.run_id }}
+  MICROVM_NAME: microvm-${{ github.run_id }}
   IMAGE: registry.digitalocean.com/${{ vars.DOCR_REGISTRY }}/todo-app:${{ github.sha }}
 
 jobs:
@@ -42,7 +42,7 @@ jobs:
           echo "::add-mask::$RUNNER_TOKEN"
 
           # TODO: add the privileged-mode flag once it is available (needed to run dockerd)
-          ID=$(doctl compute microvm create "$RUNNER_NAME" \
+          ID=$(doctl compute microvm create "$MICROVM_NAME" \
             --oci-ref "registry.digitalocean.com/$REGISTRY/gha-runner:latest" \
             --region mkc1 --cpu 2 --memory 4096 \
             --auto-pause-idle-timeout 1h \
@@ -50,7 +50,7 @@ jobs:
             --tag ci-runner \
             --env REPO_URL="https://github.com/${{ github.repository }}" \
             --env RUNNER_TOKEN="$RUNNER_TOKEN" \
-            --env RUNNER_NAME="$RUNNER_NAME" \
+            --env MICROVM_NAME="$MICROVM_NAME" \
             --env RUN_LABEL="run-${{ github.run_id }}" \
             --format ID --no-header)
           echo "id=$ID" >> "$GITHUB_OUTPUT"
@@ -61,7 +61,7 @@ jobs:
         run: |
           for i in $(seq 1 36); do
             STATUS=$(gh api repos/${{ github.repository }}/actions/runners \
-              --jq ".runners[] | select(.name == \"$RUNNER_NAME\") | .status")
+              --jq ".runners[] | select(.name == \"$MICROVM_NAME\") | .status")
             if [ "$STATUS" = "online" ]; then echo "Runner is online"; exit 0; fi
             sleep 5
           done
@@ -142,7 +142,7 @@ jobs:
           GH_TOKEN: ${{ secrets.RUNNER_PAT }}
         run: |
           RUNNER_ID=$(gh api repos/${{ github.repository }}/actions/runners \
-            --jq ".runners[] | select(.name == \"$RUNNER_NAME\") | .id")
+            --jq ".runners[] | select(.name == \"$MICROVM_NAME\") | .id")
           if [ -n "$RUNNER_ID" ]; then
             gh api -X DELETE repos/${{ github.repository }}/actions/runners/$RUNNER_ID
           fi
