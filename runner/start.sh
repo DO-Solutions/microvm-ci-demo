@@ -3,7 +3,7 @@
 #   REPO_URL      e.g. https://github.com/your-name/microvm-ci-demo
 #   RUNNER_TOKEN  a short-lived runner registration token
 #   RUNNER_NAME   a unique name, e.g. microvm-123456789
-#   RUNNER_LABELS e.g. microvm,run-123456789
+#   RUN_LABEL     a label unique to the workflow run, e.g. run-123456789
 set -euo pipefail
 
 # 1. Start the Docker engine. This needs the MicroVM's privileged mode.
@@ -23,7 +23,7 @@ fi
   --url "$REPO_URL" \
   --token "$RUNNER_TOKEN" \
   --name "$RUNNER_NAME" \
-  --labels "$RUNNER_LABELS"
+  --labels "microvm,$RUN_LABEL"
 
 # 3. Wait for jobs. This keeps running until the MicroVM is deleted.
 exec ./run.sh

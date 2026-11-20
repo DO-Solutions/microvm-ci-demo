@@ -51,7 +51,7 @@ jobs:
             --env REPO_URL="https://github.com/${{ github.repository }}" \
             --env RUNNER_TOKEN="$RUNNER_TOKEN" \
             --env RUNNER_NAME="$RUNNER_NAME" \
-            --env RUNNER_LABELS="microvm,run-${{ github.run_id }}" \
+            --env RUN_LABEL="run-${{ github.run_id }}" \
             --format ID --no-header)
           echo "id=$ID" >> "$GITHUB_OUTPUT"
 
