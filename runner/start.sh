@@ -8,8 +8,15 @@ set -euo pipefail
 
 # 1. Start the Docker engine. This needs the MicroVM's privileged mode.
 sudo dockerd > /tmp/dockerd.log 2>&1 &
-until docker info > /dev/null 2>&1; do sleep 1; done
-echo "Docker is ready"
+for i in $(seq 1 30); do
+  docker info > /dev/null 2>&1 && break
+  sleep 1
+done
+if docker info > /dev/null 2>&1; then
+  echo "Docker is ready"
+else
+  echo "WARNING: Docker did not start (is privileged mode on?). Jobs that use Docker will fail."
+fi
 
 # 2. Register this MicroVM as a self-hosted runner for the repository.
 ./config.sh --unattended --replace \
