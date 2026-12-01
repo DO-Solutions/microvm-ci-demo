@@ -15,7 +15,7 @@ done
 if docker info > /dev/null 2>&1; then
   echo "Docker is ready"
 else
-  echo "WARNING: Docker did not start (is privileged mode on?). Jobs that use Docker will fail."
+  echo "WARNING: Docker did not start, see /tmp/dockerd.log. Jobs that use Docker will fail."
 fi
 
 # 2. Register this MicroVM as a self-hosted runner for the repository.
