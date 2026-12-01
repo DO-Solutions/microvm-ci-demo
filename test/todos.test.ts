@@ -6,7 +6,7 @@ describe("todo API", () => {
   it("reports healthy", async () => {
     const res = await request(createApp()).get("/healthz");
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ status: "broken on purpose" });
+    expect(res.body).toEqual({ status: "ok" });
   });
 
   it("starts with an empty list", async () => {
