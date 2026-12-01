@@ -25,6 +25,7 @@ jobs:
       - name: Build and push the runner image
         run: |
           IMAGE=registry.digitalocean.com/${{ vars.DOCR_REGISTRY }}/gha-runner:latest
-          doctl registry login --expiry-seconds 600
           docker build --platform linux/amd64 -t "$IMAGE" runner
+          # Log in just before pushing, so a slow build can't outlast the login
+          doctl registry login --expiry-seconds 600
           docker push "$IMAGE"
