@@ -28,15 +28,16 @@ Each workflow run gets a clean VM, nothing is shared with other runs, and you on
 
 ## Setup
 
-1. **Create a container registry** in your DigitalOcean team, if you don't have one. The workflow adds two repositories to it: `todo-app` and `gha-runner`.
-2. **Create a DigitalOcean API token** with access to MicroVMs, Container Registry and App Platform.
-3. **Create a GitHub fine-grained personal access token** for this repository only, with **Administration: read and write**. The workflow uses it to register and remove the self-hosted runner.
-4. In the repository settings, add:
+1. **Make sure Docker-in-Docker is enabled for your team.** The runner starts its own Docker engine, which needs MicroVMs to run in privileged mode.
+2. **Create a container registry** in your DigitalOcean team, if you don't have one. The workflow adds two repositories to it: `todo-app` and `gha-runner`.
+3. **Create a DigitalOcean API token** with access to MicroVMs, Container Registry and App Platform.
+4. **Create a GitHub fine-grained personal access token** for this repository only, with **Administration: read and write**. The workflow uses it to register and remove the self-hosted runner.
+5. In the repository settings, add:
    - Secret `DIGITALOCEAN_ACCESS_TOKEN`: the DigitalOcean token
    - Secret `RUNNER_PAT`: the GitHub token
    - Variable `DOCR_REGISTRY`: your registry name
-5. **Build the runner image once**: Actions, then *Build runner image*, then *Run workflow*.
-6. Push to `main` (or open a pull request) and watch the *CI/CD* workflow.
+6. **Build the runner image once**: Actions, then *Build runner image*, then *Run workflow*.
+7. Push to `main` (or open a pull request) and watch the *CI/CD* workflow.
 
 The first deploy creates the App Platform app. Later deploys update it.
 
