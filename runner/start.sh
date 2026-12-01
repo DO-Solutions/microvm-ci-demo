@@ -6,7 +6,7 @@
 #   RUN_LABEL     a label unique to the workflow run, e.g. run-123456789
 set -euo pipefail
 
-# 1. Start the Docker engine. This needs the MicroVM's privileged mode.
+# 1. Start the Docker engine.
 sudo dockerd > /tmp/dockerd.log 2>&1 &
 for i in $(seq 1 30); do
   docker info > /dev/null 2>&1 && break
