@@ -1,5 +1,5 @@
 # Stage 1: compile TypeScript to JavaScript
-FROM node:24-slim AS build
+FROM node:26-slim AS build
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
@@ -8,7 +8,7 @@ COPY src ./src
 RUN npm run build
 
 # Stage 2: a small runtime image with production dependencies only
-FROM node:24-slim
+FROM node:26-slim
 WORKDIR /app
 ENV NODE_ENV=production
 COPY package*.json ./
